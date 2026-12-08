@@ -1,0 +1,44 @@
+name: Vast Shot 1 proof
+
+# Clement's OpenClaw, brain on Vast (Vault board 2019/2020). No secrets, no spend.
+on:
+  push:
+    branches: ["vast/shot1-**"]
+  pull_request:
+    paths:
+      - "config/vast/**"
+      - "scripts/vast/**"
+      - ".github/workflows/vast-shot1-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shot1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - name: Isolated HOME for the proof
+        run: echo "SHOT1_HOME=$RUNNER_TEMP/shot1-home" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "24.18.0"
+      - name: Enable pinned pnpm (packageManager field)
+        run: corepack enable
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: pnpm build
+        run: pnpm build
+      - name: pnpm ui:build
+        run: pnpm ui:build
+      - name: Shot 1 proof
+        run: bash scripts/vast/shot1-proof.sh
+      - name: Connect script (placeholder endpoint, piped placeholder key)
+        run: |
+          printf 'ci-placeholder-not-a-key\n' | HOME="$SHOT1_HOME" node scripts/vast/connect-openclaw.mjs \
+            --base-url https://vast-endpoint.invalid/v1 --model-id vast-model-placeholder --new-key
+          echo "::notice title=9 connect script::ran clean against placeholders"
