@@ -4,6 +4,11 @@ name: Vast Shot 1 proof
 on:
   push:
     branches: ["vast/shot1-**"]
+  pull_request:
+    paths:
+      - "config/vast/**"
+      - "scripts/vast/**"
+      - ".github/workflows/vast-shot1-proof.yml"
   workflow_dispatch:
 
 permissions:
