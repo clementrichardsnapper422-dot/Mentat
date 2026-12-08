@@ -18,15 +18,17 @@ jobs:
   shot1:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      SHOT1_HOME: ${{ runner.temp }}/shot1-home
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - name: Isolated HOME for the proof
+        run: echo "SHOT1_HOME=$RUNNER_TEMP/shot1-home" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         with:
           node-version: "24.18.0"
-          cache: "pnpm"
+      - name: Enable pinned pnpm (packageManager field)
+        run: corepack enable
       - name: pnpm install
         run: pnpm install --frozen-lockfile
       - name: pnpm build
