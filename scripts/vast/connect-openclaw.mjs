@@ -6,6 +6,7 @@
 // The key is asked for with hidden input and written ONLY to ~/.openclaw/.env as VLLM_API_KEY.
 // Built-in `vllm` provider only: no OpenAI provider, key or traffic.
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -59,12 +60,19 @@ fs.mkdirSync(dir, { recursive: true });
 const existing = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : "";
 const hasKey = /^VLLM_API_KEY=.+$/m.test(existing);
 const key = hasKey && !process.argv.includes("--new-key") ? null : await askHidden("Vast endpoint key (hidden): ");
-if (key !== null) {
-  if (!key) throw new Error("No key entered.");
-  const kept = existing.split(/\r?\n/).filter((l) => l && !l.startsWith("VLLM_API_KEY="));
-  fs.writeFileSync(envFile, [...kept, `VLLM_API_KEY=${key}`].join("\n") + "\n", { mode: 0o600 });
-}
-console.log(`Key stored in ${envFile} (not printed).`);
+if (key !== null && !key) throw new Error("No key entered.");
+const lines = existing.split(/\r?\n/).filter(Boolean);
+const set = (name, value) => {
+  const i = lines.findIndex((l) => l.startsWith(`${name}=`));
+  if (i > -1) lines[i] = `${name}=${value}`;
+  else lines.push(`${name}=${value}`);
+};
+if (key !== null) set("VLLM_API_KEY", key);
+// Gateway auth token (clears the audit's loopback_no_auth critical); keep an existing one.
+if (!lines.some((l) => l.startsWith("OPENCLAW_GATEWAY_TOKEN="))) set("OPENCLAW_GATEWAY_TOKEN", randomBytes(32).toString("hex"));
+fs.writeFileSync(envFile, lines.join("\n") + "\n", { mode: 0o600 });
+fs.chmodSync(envFile, 0o600);
+console.log(`Secrets stored in ${envFile} (not printed).`);
 
 // 2. Provider block with the real endpoint + model id.
 const patch = fs

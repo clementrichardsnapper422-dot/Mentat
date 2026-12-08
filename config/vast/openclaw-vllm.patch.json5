@@ -2,12 +2,14 @@
 // Apply with: pnpm openclaw config patch --file config/vast/openclaw-vllm.patch.json5
 // Placeholders: baseUrl (.invalid never resolves) and model id. Shot 2 writes the
 // real Vast Serverless endpoint URL and the exact model id it serves.
-// The endpoint key is never here: it lives only in ~/.openclaw/.env as VLLM_API_KEY.
+// Secrets are never here: VLLM_API_KEY and OPENCLAW_GATEWAY_TOKEN live only in ~/.openclaw/.env.
 // Built-in `vllm` provider only — no OpenAI provider, key or traffic anywhere.
 {
   gateway: {
     mode: "local",
     bind: "loopback",
+    // Clears the audit's gateway.loopback_no_auth critical. Token lives only in ~/.openclaw/.env.
+    auth: { mode: "token", token: "${OPENCLAW_GATEWAY_TOKEN}" },
   },
   models: {
     providers: {

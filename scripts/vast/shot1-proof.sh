@@ -22,7 +22,7 @@ note "1 setup --baseline" "ok; config at $(oc config file)"
 
 # 2. Key lives only in ~/.openclaw/.env.
 umask 077
-printf 'VLLM_API_KEY=%s\n' "$PLACEHOLDER_KEY" > "$HOME/.openclaw/.env"
+printf 'VLLM_API_KEY=%s\nOPENCLAW_GATEWAY_TOKEN=%s\n' "$PLACEHOLDER_KEY" "$(openssl rand -hex 32)" > "$HOME/.openclaw/.env"
 
 # 3. Declare the built-in vllm provider, gateway local + loopback.
 oc config patch --file config/vast/openclaw-vllm.patch.json5
@@ -45,6 +45,7 @@ const raw = fs.readFileSync(cfgPath, "utf8");
 const fail = (m) => { console.error(`::error title=read-back::${m}`); process.exit(1); };
 if (raw.includes(key)) fail("endpoint key value leaked into openclaw.json");
 if (!raw.includes("${VLLM_API_KEY}")) fail("apiKey is not the ${VLLM_API_KEY} reference");
+if (!raw.includes("${OPENCLAW_GATEWAY_TOKEN}")) fail("gateway token is not an env reference");
 if (!raw.includes("https://vast-endpoint.invalid/v1")) fail("baseUrl missing");
 if (!raw.includes("vllm/vast-model-placeholder")) fail("primary model missing");
 if (/"openai"\s*:/.test(raw) || /openai\//.test(raw)) fail("an OpenAI provider/model appears in config");
